@@ -279,19 +279,21 @@ if is_bluepilot():
     return params.get_bool("EnableWebRoutesServer")
   def _bp_route_preprocessor_enabled(started, params, CP):
     return params.get_bool("EnableWebRoutesServer") and only_offroad(started, params, CP)
+  from openpilot.bluepilot.system.manager.restarting_process import RestartingPythonProcess
   procs += [
     PythonProcess("bp_portal", "bluepilot.backend.bp_portal", _bp_portal_enabled),
     PythonProcess("bp_route_preprocessor", "bluepilot.backend.routes.preprocessor", _bp_route_preprocessor_enabled),
-    # restart_if_crash because cangpsd exits deliberately when the arbiter changes GPS
-    # source -- process death is how it releases (or is guaranteed not to hold) the
-    # gpsLocationExternal publisher before the other source takes over.
-    PythonProcess("cangpsd", "bluepilot.system.cangpsd", cangpsd, enabled=COMMA_HARDWARE, restart_if_crash=True),
+    # Restarting, because cangpsd exits deliberately when the arbiter changes GPS source --
+    # process death is how it releases (or is guaranteed not to hold) the publisher before the
+    # other source takes over. bp-7.0 spelled this PythonProcess(..., restart_if_crash=True);
+    # upstream removed manager's restarter (#38566) and the kwarg with it, so on 7.1 that line
+    # is a TypeError at import and manager never starts.
+    RestartingPythonProcess("cangpsd", "bluepilot.system.cangpsd", cangpsd, enabled=COMMA_HARDWARE),
   ]
 
   # BluePilot: JetLink's gadget owner, after models_manager. Onroad and offroad while the link is on: a gadget whose
   # owner exits drops off the bus. Restarted if it dies; selfdrived leaves it out of processNotRunning
   from openpilot.bluepilot import jetlink_adapter
-  from openpilot.bluepilot.system.manager.restarting_process import RestartingPythonProcess
   procs += [
     RestartingPythonProcess(jetlink_adapter.OWNER, jetlink_adapter.__name__, jetlink_adapter.should_run),
   ]
