@@ -13,7 +13,7 @@ import datetime
 
 import pytest
 
-import cereal.messaging as messaging
+import openpilot.cereal.messaging as messaging
 from openpilot.selfdrive.pandad import can_capnp_to_list
 
 from openpilot.bluepilot.system.cangps_fallback import MIN_SPEED
@@ -232,9 +232,9 @@ class TestDecodeInferred:
 
 class TestBuildGpsMsg:
   def build(self, **over):
-    args = dict(lat=47.6, lon=-122.3, altitude=30.0, speed=18.0, bearing_deg=90.0,
-                unix_timestamp_millis=1787790825000, hdop=0.6, vdop=0.8, sat_count=12,
-                has_fix=True)
+    args = {"lat": 47.6, "lon": -122.3, "altitude": 30.0, "speed": 18.0, "bearing_deg": 90.0,
+            "unix_timestamp_millis": 1787790825000, "hdop": 0.6, "vdop": 0.8, "sat_count": 12,
+            "has_fix": True}
     args.update(over)
     return build_gps_msg(**args).gpsLocationExternal
 
@@ -246,9 +246,9 @@ class TestBuildGpsMsg:
     # /persist/comma/use-quectel-gps override -- has UbloxAvailable False, so every consumer
     # reads gpsLocation and publishing gpsLocationExternal there reaches nobody. Both topics
     # carry GpsLocationData, so `service` only picks which union field is filled.
-    args = dict(lat=47.6, lon=-122.3, altitude=30.0, speed=18.0, bearing_deg=90.0,
-                unix_timestamp_millis=1787790825000, hdop=0.6, vdop=0.8, sat_count=12,
-                has_fix=True)
+    args = {"lat": 47.6, "lon": -122.3, "altitude": 30.0, "speed": 18.0, "bearing_deg": 90.0,
+            "unix_timestamp_millis": 1787790825000, "hdop": 0.6, "vdop": 0.8, "sat_count": 12,
+            "has_fix": True}
     quectel = build_gps_msg(**args, service='gpsLocation')
     assert quectel.which() == 'gpsLocation'
     assert quectel.gpsLocation.to_dict() == build_gps_msg(**args).gpsLocationExternal.to_dict()

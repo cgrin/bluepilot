@@ -46,8 +46,9 @@ from dataclasses import dataclass
 from typing import NoReturn
 
 import capnp
-from cereal import car, log
-import cereal.messaging as messaging
+from opendbc.car.structs import car
+from openpilot.cereal import log
+import openpilot.cereal.messaging as messaging
 
 from opendbc.can.parser import CANParser
 from opendbc.car import Bus
@@ -102,17 +103,17 @@ GPS_MESSAGES = (
 GPS_ADDRS = frozenset(address for _, address in GPS_MESSAGES)
 
 # The arbiter needs to know whether the car is moving, and takes it off CAN rather than from
-# a carState subscription. That is not a preference, it is a hard constraint: msgq allows
-# NUM_READERS = 15 readers per topic (msgq/msgq.h), and on the 16th msgq_init_subscriber does
+# a carState subscription. That is not a preference, it is a hard constraint: msgq caps the
+# readers per topic at NUM_READERS (msgq/msgq.h), and one past the cap msgq_init_subscriber does
 # not reject the newcomer -- it zeroes num_readers and invalidates *every* reader
 # ("Reset all subscribers to kick out inactive ones", msgq.cc). Each evicted reader notices
 # read_uid_local != read_uids[id] on its next recv and re-registers, evicting everyone again,
 # and msgq_reset_reader jumps each read pointer to the write pointer so queued messages are
-# dropped on the way through. With 16 live subscribers that is a permanent eviction storm,
-# not a one-off.
+# dropped on the way through. One reader over the cap is a permanent eviction storm, not a
+# one-off.
 #
-# carState already has 15 subscribers in this tree. An observer that subscribed to it was the
-# 16th, and it took the whole car down with it: measured on device with a 100 Hz publisher and
+# On bp-7.0 (commaai/msgq) the cap was 15 and carState already had 15 subscribers. An
+# observer that subscribed to it was the 16th, and it took the whole car down with it: measured on device with a 100 Hz publisher and
 # SubMaster readers polling at 2 Hz, 14 readers hold alive at 39-40/40 each while 16 readers
 # collapse to 0-6/40 *each* -- the incumbents starve too. That is what drives 00000113,
 # 00000114 and 00000116 (2026-09-01/02) actually hit: commIssue naming liveCalibration,
@@ -123,8 +124,10 @@ GPS_ADDRS = frozenset(address for _, address in GPS_MESSAGES)
 #
 # Only the auto path ever broke, because select_mode returns (True, None) for the manual
 # toggle and the SubMaster was built only when an arbiter existed -- so the manual toggle
-# added no reader at all. Do not reintroduce one. Raising NUM_READERS is not the fix either:
-# it lives in the msgq submodule and the budget is shared with every other consumer.
+# added no reader at all. Do not reintroduce one. bp-7.1 moved to sunnypilot/msgq, which raised
+# the cap to 25 (sunnypilot/msgq#31) -- headroom, not a licence: the failure past the cap is
+# still total rather than graceful, the budget is shared with every other consumer, and the
+# CAN signal is the one carState.vEgo is derived from anyway.
 SPEED_MESSAGE = ("BrakeSysFeatures", SPEED_ADDR)
 
 # Parser and pre-filter are both built from this, for the reason GPS_MESSAGES gives above.

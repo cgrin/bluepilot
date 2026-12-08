@@ -285,7 +285,7 @@ if is_bluepilot():
     # restart_if_crash because cangpsd exits deliberately when the arbiter changes GPS
     # source -- process death is how it releases (or is guaranteed not to hold) the
     # gpsLocationExternal publisher before the other source takes over.
-    PythonProcess("cangpsd", "bluepilot.system.cangpsd", cangpsd, enabled=TICI, restart_if_crash=True),
+    PythonProcess("cangpsd", "bluepilot.system.cangpsd", cangpsd, enabled=COMMA_HARDWARE, restart_if_crash=True),
   ]
 
   # BluePilot: JetLink's gadget owner, after models_manager. Onroad and offroad while the link is on: a gadget whose

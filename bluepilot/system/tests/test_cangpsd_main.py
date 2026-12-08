@@ -16,8 +16,8 @@ import datetime
 
 import pytest
 
-import cereal.messaging as messaging
-from cereal import car
+import openpilot.cereal.messaging as messaging
+from opendbc.car.structs import car
 from opendbc.can.packer import CANPacker
 
 from openpilot.bluepilot.system import cangpsd
@@ -291,9 +291,9 @@ class TestObserverMode:
     assert h.pub is None
 
   def test_observer_never_subscribes_to_carstate(self, mp):
-    """Regression guard: msgq allows NUM_READERS=15 per topic and carState already has 15.
+    """Regression guard: carState sat exactly at msgq's reader cap on bp-7.0 (15 of 15).
 
-    A 16th reader does not fail politely -- msgq evicts every subscriber, they all
+    One reader past the cap does not fail politely -- msgq evicts every subscriber, they all
     re-register, and the eviction storm takes engagement down with it. cangpsd must take
     vehicle speed off CAN instead. See SPEED_MESSAGE in cangpsd.py.
     """
